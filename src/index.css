@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+  
+  /* 自定义滚动条 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+  }
+  
+  /* 防止文本选择 */
+  .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+  
+  /* 防止触摸设备优化 */
+  @media (pointer: coarse) {
+    * {
+      touch-action: none;
+    }
+  }
+  
+  /* 确保 Canvas 优化 */
+  canvas {
+    image-rendering: optimizeSpeed;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+}
+
+@layer components {
+  .mindmap-node {
+    @apply relative rounded-lg shadow-sm transition-all duration-150 cursor-pointer;
+  }
+  
+  .mindmap-node-selected {
+    @apply ring-2 ring-primary-500;
+  }
+  
+  .mindmap-node-editing {
+    @apply outline-none;
+  }
+  
+  .mindmap-connector {
+    @apply pointer-events-none;
+  }
+  
+  .toolbar-button {
+    @apply p-2 rounded hover:bg-gray-100 active:bg-gray-200 transition-colors duration-150;
+  }
+  
+  .color-picker-swatch {
+    @apply w-6 h-6 rounded cursor-pointer border-2 border-transparent hover:border-gray-300 transition-all duration-150;
+  }
+  
+  .color-picker-swatch-selected {
+    @apply border-gray-800;
+  }
+}
