@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { MindMapNode } from '@/types';
 import { useMindMapStore } from '@/store/mindMapStore';
 import { CanvasRenderer } from '@/engine/CanvasRenderer';
 import { useInputHandler } from '@/hooks/useInputHandler';
@@ -116,7 +117,7 @@ export const MindMap: React.FC = () => {
     };
   }, [render]);
   
-  const handleUpdateNodeColors = useCallback((colors: typeof getNode('')?.colors) => {
+  const handleUpdateNodeColors = useCallback((colors: MindMapNode['colors']) => {
     if (!selectedNodeId || !colors) return;
     updateNode(selectedNodeId, { colors });
   }, [selectedNodeId, updateNode]);
@@ -315,7 +316,7 @@ export const MindMap: React.FC = () => {
           />
         )}
         
-        <div className="fixed top-4 right-4 flex items-center gap-2 z-40">
+        <div className="fixed top-20 right-4 flex items-center gap-2 z-40">
           <button
             onClick={() => setShowSearch(!showSearch)}
             className="toolbar-button bg-white rounded-lg shadow-md border border-gray-200 p-2 text-gray-600 hover:text-gray-800"
@@ -348,7 +349,7 @@ export const MindMap: React.FC = () => {
         </div>
         
         {showSearch && (
-          <div className="fixed top-16 right-4 bg-white rounded-lg shadow-xl border border-gray-200 p-3 z-40 w-80">
+          <div className="fixed top-32 right-4 bg-white rounded-lg shadow-xl border border-gray-200 p-3 z-40 w-80">
             <div className="flex items-center gap-2 mb-2">
               <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="8" />

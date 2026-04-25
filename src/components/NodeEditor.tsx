@@ -75,7 +75,7 @@ export const NodeEditor: React.FC<NodeEditorProps> = ({
         onBlur={handleBlur}
         className="w-full h-full text-center text-sm bg-white border-2 border-primary-500 rounded-lg outline-none px-3 shadow-lg"
         style={{
-          fontSize: `${14 * viewport.zoom}px,
+          fontSize: `${14 * viewport.zoom}px`,
           color: node.colors.text,
           backgroundColor: node.colors.background,
         }}
