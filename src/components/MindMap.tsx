@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
-import { MindMapNode } from '@/types';
+import { MindMapNode, Attachment } from '@/types';
 import { useMindMapStore } from '@/store/mindMapStore';
 import { CanvasRenderer } from '@/engine/CanvasRenderer';
 import { useInputHandler } from '@/hooks/useInputHandler';
 import { Toolbar } from './Toolbar';
 import { NodeEditor } from './NodeEditor';
 import { MarkdownEditor } from './MarkdownEditor';
+import { AttachmentPreview } from './AttachmentPreview';
 import { generateId } from '@/utils/uuid';
 
 export const MindMap: React.FC = () => {
@@ -14,11 +15,7 @@ export const MindMap: React.FC = () => {
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const animationFrameRef = useRef<number>(0);
   
-  const [attachmentPreview, setAttachmentPreview] = useState<{
-    name: string;
-    type: string;
-    data: ArrayBuffer;
-  } | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<Attachment | null>(null);
   
   const [showMarkdownEditor, setShowMarkdownEditor] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,7 +130,7 @@ export const MindMap: React.FC = () => {
       const node = getNode(selectedNodeId);
       if (!node) return;
       
-      const attachment = {
+      const attachment: Attachment = {
         id: generateId(),
         name: file.name,
         type: file.type,
@@ -147,16 +144,27 @@ export const MindMap: React.FC = () => {
         attachments: [...node.attachments, attachment],
       });
       
-      if (file.type.startsWith('image/')) {
-        setAttachmentPreview({
-          name: file.name,
-          type: file.type,
-          data: arrayBuffer,
-        });
-      }
+      setPreviewAttachment(attachment);
     };
     reader.readAsArrayBuffer(file);
   }, [selectedNodeId, getNode, updateNode]);
+  
+  const handleDeleteAttachment = useCallback((attachmentId: string) => {
+    if (!selectedNodeId) return;
+    
+    const node = getNode(selectedNodeId);
+    if (!node) return;
+    
+    const updatedAttachments = node.attachments.filter(att => att.id !== attachmentId);
+    
+    updateNode(selectedNodeId, {
+      attachments: updatedAttachments,
+    });
+    
+    if (previewAttachment?.id === attachmentId) {
+      setPreviewAttachment(null);
+    }
+  }, [selectedNodeId, getNode, updateNode, previewAttachment]);
   
   const selectedNode = selectedNodeId ? getNode(selectedNodeId) : null;
   const editingNode = editingNodeId ? getNode(editingNodeId) : null;
@@ -230,7 +238,7 @@ export const MindMap: React.FC = () => {
         )}
         
         {selectedNode && selectedNode.attachments.length > 0 && (
-          <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3 max-w-xs">
+          <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3 max-w-xs z-30">
             <div className="text-xs font-medium text-gray-600 mb-2">
               附件 ({selectedNode.attachments.length})
             </div>
@@ -238,28 +246,41 @@ export const MindMap: React.FC = () => {
               {selectedNode.attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="flex items-center gap-2 p-2 rounded hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => {
-                    const blob = new Blob([att.data], { type: att.type });
-                    const url = URL.createObjectURL(blob);
-                    window.open(url, '_blank');
-                  }}
+                  className="flex items-center gap-2 p-2 rounded hover:bg-gray-50 transition-colors group"
                 >
-                  <span className="text-lg">
-                    {att.type.startsWith('image/') ? '🖼️' :
-                     att.type.startsWith('audio/') ? '🎵' :
-                     att.type.startsWith('video/') ? '🎬' :
-                     att.type.includes('pdf') ? '📄' :
-                     att.type.includes('zip') || att.type.includes('rar') ? '📦' : '📎'}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm text-gray-800 truncate">{att.name}</div>
-                    <div className="text-xs text-gray-500">
-                      {att.size < 1024 ? `${att.size} B` :
-                       att.size < 1024 * 1024 ? `${(att.size / 1024).toFixed(1)} KB` :
-                       `${(att.size / (1024 * 1024)).toFixed(1)} MB`}
+                  <button
+                    onClick={() => setPreviewAttachment(att)}
+                    className="flex-1 flex items-center gap-2 text-left cursor-pointer"
+                  >
+                    <span className="text-lg">
+                      {att.type.startsWith('image/') ? '🖼️' :
+                       att.type.startsWith('audio/') ? '🎵' :
+                       att.type.startsWith('video/') ? '🎬' :
+                       att.type.includes('pdf') ? '📄' :
+                       att.type.includes('zip') || att.type.includes('rar') ? '📦' : '📎'}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-gray-800 truncate">{att.name}</div>
+                      <div className="text-xs text-gray-500">
+                        {att.size < 1024 ? `${att.size} B` :
+                         att.size < 1024 * 1024 ? `${(att.size / 1024).toFixed(1)} KB` :
+                         `${(att.size / (1024 * 1024)).toFixed(1)} MB`}
+                      </div>
                     </div>
-                  </div>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (confirm('确定要删除这个附件吗？')) {
+                        handleDeleteAttachment(att.id);
+                      }
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all"
+                    title="删除附件"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
                 </div>
               ))}
             </div>
@@ -275,35 +296,12 @@ export const MindMap: React.FC = () => {
           </div>
         </div>
         
-        {attachmentPreview && (
-          <div 
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-            onClick={() => setAttachmentPreview(null)}
-          >
-            <div 
-              className="bg-white rounded-lg shadow-xl p-4 max-w-3xl max-h-[80vh] overflow-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-medium text-gray-700">{attachmentPreview.name}</span>
-                <button
-                  onClick={() => setAttachmentPreview(null)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              {attachmentPreview.type.startsWith('image/') && (
-                <img
-                  src={URL.createObjectURL(new Blob([attachmentPreview.data], { type: attachmentPreview.type }))}
-                  alt={attachmentPreview.name}
-                  className="max-w-full max-h-[60vh] object-contain rounded"
-                />
-              )}
-            </div>
-          </div>
+        {previewAttachment && (
+          <AttachmentPreview
+            attachment={previewAttachment}
+            onClose={() => setPreviewAttachment(null)}
+            onDelete={() => handleDeleteAttachment(previewAttachment.id)}
+          />
         )}
         
         {showMarkdownEditor && selectedNode && (
